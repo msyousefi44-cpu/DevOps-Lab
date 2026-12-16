@@ -1,0 +1,65 @@
+
+---
+- name: Configure Nginx Reverse Proxy for GitLab
+  hosts: gitlab
+  become: true
+
+  vars:
+    gitlab_domain: gitlab.yousefi44.ir
+    gitlab_backend: http://127.0.0.1:3006
+
+  tasks:
+    - name: Update apt cache
+      ansible.builtin.apt:
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Install Nginx
+      ansible.builtin.apt:
+        name: nginx
+        state: present
+
+    - name: Create Nginx configuration
+      ansible.builtin.template:
+        src: templates/gitlab.conf.j2
+        dest: /etc/nginx/sites-available/gitlab
+        owner: root
+        group: root
+        mode: '0644'
+      notify: Validate and reload Nginx
+
+    - name: Enable GitLab Nginx site
+      ansible.builtin.file:
+        src: /etc/nginx/sites-available/gitlab
+        dest: /etc/nginx/sites-enabled/gitlab
+        state: link
+      notify: Validate and reload Nginx
+
+    - name: Remove default Nginx site
+      ansible.builtin.file:
+        path: /etc/nginx/sites-enabled/default
+        state: absent
+      notify: Validate and reload Nginx
+
+    - name: Enable and start Nginx
+      ansible.builtin.service:
+        name: nginx
+        state: started
+        enabled: true
+
+    - name: Apply Nginx configuration
+      ansible.builtin.meta: flush_handlers
+
+  handlers:
+    - name: Validate Nginx configuration
+      ansible.builtin.command: nginx -t
+      changed_when: false
+      listen: Validate and reload Nginx
+
+    - name: Reload Nginx
+      ansible.builtin.service:
+        name: nginx
+        state: reloaded
+      listen: Validate and reload Nginx
+
+

@@ -1,0 +1,3 @@
+---
+gitlab_domain: gitlab.example.com
+gitlab_backend: http://127.0.0.1:3006
