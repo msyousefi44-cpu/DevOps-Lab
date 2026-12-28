@@ -1,3 +1,4 @@
+
 stages:
   - build
 
@@ -9,13 +10,19 @@ build-image:
     entrypoint: [""]
 
   variables:
-    BUILDKITD_FLAGS: --oci-worker-no-process-sandbox
+    BUILDKITD_FLAGS: --oci-worker-no-process-sandbox --config /tmp/buildkitd.toml
 
   before_script:
+    - |
+      cat > /tmp/buildkitd.toml <<'EOF'
+      [registry."nexus.yousefi44.ir"]
+      EOF
+
     - mkdir -p ~/.docker
     - |
-      AUTH=$(printf "%s:%s" "$CI_REGISTRY_USER" "$CI_REGISTRY_PASSWORD" | base64 | tr -d '\n')
-      echo "{\"auths\":{\"$CI_REGISTRY\":{\"auth\":\"$AUTH\"}}}" > ~/.docker/config.json
+      AUTH=$(printf "%s:%s" "$NEXUS_USER" "$NEXUS_PASSWORD" | base64 | tr -d '\n')
+      printf '{"auths":{"%s":{"auth":"%s"}}}\n' \
+        "$NEXUS_REGISTRY" "$AUTH" > ~/.docker/config.json
 
   script:
     - |
@@ -23,4 +30,6 @@ build-image:
         --frontend dockerfile.v0 \
         --local context=. \
         --local dockerfile=. \
-        --output type=image,name=$CI_REGISTRY_IMAGE:$CI_COMMIT_SHA,push=true
+        --output type=image,name=${NEXUS_REGISTRY}/docker-hosted/devops-lab:${CI_COMMIT_SHA},push=true
+
+
